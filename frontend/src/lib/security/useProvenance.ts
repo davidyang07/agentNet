@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { getProvenance, getReplayProvenance } from "@/lib/api/client";
 
 import type { InsightsMode } from "./useSecurityInsights";
+import { explainError } from "@/lib/errors";
 
 export type ProvenanceState = {
   chain: string[] | null;
@@ -52,7 +53,7 @@ export function useProvenance(
           loading: false,
           // A non-agent node has no compromise chain to trace; the endpoint
           // 404s for it, which is an answer rather than a failure.
-          error: err instanceof Error ? err.message : String(err),
+          error: explainError(err),
         });
       },
     );

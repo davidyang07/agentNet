@@ -72,7 +72,7 @@ export function GraphLegend({
         {STATES.map((state) => (
           <li
             key={state}
-            className="flex items-center gap-1.5 text-2xs text-fg-muted"
+            className="flex items-center gap-1.5 text-xs text-fg-muted"
             title={SECURITY_STATE_HINT[state]}
           >
             <span
@@ -90,7 +90,7 @@ export function GraphLegend({
         {nodeTypes.map((type) => (
           <li
             key={type}
-            className="flex items-center gap-1.5 text-2xs text-fg-muted"
+            className="flex items-center gap-1.5 text-xs text-fg-muted"
             title={nodeTypeMeta(type).hint}
           >
             <ShapeGlyph shape={nodeShape(type)} className="shrink-0 text-fg-subtle" />
@@ -127,7 +127,7 @@ export function LayerToggles({
             title={meta.hint}
             onClick={() => onToggle(layer)}
             className={cn(
-              "flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors duration-100",
+              "flex h-7 max-sm:h-11 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors duration-100",
               active
                 ? "border-line-strong bg-overlay text-fg"
                 : "border-line bg-transparent text-fg-subtle hover:text-fg-muted",

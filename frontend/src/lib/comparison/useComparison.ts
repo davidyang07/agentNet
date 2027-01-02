@@ -6,6 +6,7 @@ import type { ExperimentConfig, MetricsResponse } from "@/lib/api/client";
 
 import { loadHistoricalArm } from "./loadHistoricalArm";
 import { runExperimentToCompletion } from "./runToCompletion";
+import { explainError } from "@/lib/errors";
 
 export type ArmResult = { metrics: MetricsResponse; incomplete?: boolean } | { error: string };
 
@@ -56,7 +57,7 @@ export async function runBothArms(
       (r) => onArmUpdate(arm, { metrics: r.metrics }),
       (err) => {
         if (signal?.aborted) return;
-        onArmUpdate(arm, { error: err instanceof Error ? err.message : String(err) });
+        onArmUpdate(arm, { error: explainError(err) });
       },
     );
   await Promise.allSettled([run("A", configA), run("B", configB)]);
@@ -76,11 +77,11 @@ export async function runBothHistoricalArms(
   await Promise.allSettled([
     loadHistoricalArm(experimentIdA).then(
       (r) => onArmUpdate("A", { metrics: r.metrics, incomplete: r.incomplete }),
-      (err) => onArmUpdate("A", { error: err instanceof Error ? err.message : String(err) }),
+      (err) => onArmUpdate("A", { error: explainError(err) }),
     ),
     loadHistoricalArm(experimentIdB).then(
       (r) => onArmUpdate("B", { metrics: r.metrics, incomplete: r.incomplete }),
-      (err) => onArmUpdate("B", { error: err instanceof Error ? err.message : String(err) }),
+      (err) => onArmUpdate("B", { error: explainError(err) }),
     ),
   ]);
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { type GraphState, type Event, initialGraphState, reduce } from "@/lib/stream/reducer";
 
 import { foldEvents, loadReplayData } from "./loadReplayData";
+import { explainError } from "@/lib/errors";
 
 // Matches ExperimentRunner.tick_interval_default -- purely for UI-pacing
 // consistency with the live view's cadence at speed=1, even though the
@@ -77,7 +78,7 @@ export function useReplayStream(
       },
       (err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
+        setError(explainError(err));
         setLoading(false);
       },
     );

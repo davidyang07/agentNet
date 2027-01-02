@@ -7,7 +7,9 @@ import { cn } from "@/lib/cn";
 
 // Inputs sit inset: one surface step *down* from the panel they live on.
 const CONTROL =
+  // On a phone, 44px tall and 16px text, which also stops iOS zooming on focus.
   "h-8 w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm text-fg " +
+  "max-sm:h-11 max-sm:text-lg " +
   "transition-colors duration-100 placeholder:text-fg-subtle " +
   "hover:border-fg-subtle/60 focus:border-accent focus:outline-none " +
   "disabled:cursor-not-allowed disabled:opacity-40";
@@ -31,7 +33,7 @@ function FieldFrame({
         {label}
       </label>
       {children}
-      {hint && <p className="text-2xs text-fg-subtle">{hint}</p>}
+      {hint && <p className="text-xs text-fg-subtle">{hint}</p>}
     </div>
   );
 }
@@ -217,7 +219,7 @@ export function ChipMultiSelect<T extends string>({
             disabled={disabled}
             onClick={() => onToggle(option.value)}
             className={cn(
-              "h-7 rounded-md border px-2.5 text-xs font-medium transition-colors duration-100",
+              "h-7 rounded-md border px-2.5 text-xs max-sm:h-11 max-sm:px-3 font-medium transition-colors duration-100",
               "disabled:cursor-not-allowed disabled:opacity-40",
               active
                 ? "border-accent-line bg-accent-soft text-fg"

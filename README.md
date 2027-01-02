@@ -133,10 +133,10 @@ cd frontend && npm install && npm run dev
 ```
 
 Open `http://localhost:3000` and choose **Start an assessment** (or go straight to
-`http://localhost:3000/setup`). Four presets (baseline propagation, undefended control,
-security-plane assault, adaptive attacker) seed a full configuration; every field is an
-`ExperimentConfig` key sent verbatim to `POST /api/experiments`, with the machine name printed
-under each label so a run stays reproducible from the UI alone. Pick your scenarios, click
+`http://localhost:3000/setup`). Five presets (undefended control, which it opens on, baseline
+propagation, security-plane assault, adaptive attacker, immune memory) seed a full configuration; every field is an
+`ExperimentConfig` key sent verbatim to `POST /api/experiments`, with the machine name shown
+under each label once Advanced settings is open, so a run stays reproducible from the UI alone. Pick your scenarios, click
 **Launch assessment**, and the run-context bar takes over with status, tick progress, and
 Pause / Resume / Re-run / speed on every screen. **Re-run** repeats config and seed exactly; the
 active run is remembered per browser tab across reloads.

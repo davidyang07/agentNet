@@ -77,13 +77,39 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Archive screens are about a *persisted* run; showing the live run's
               status and transport beside a replay of a different run is the kind
               of ambiguity that makes an operator distrust the whole screen. */}
-          {!pathname.startsWith("/history") && <RunContextBar />}
+          {pathname.startsWith("/history") ? (
+            <header className="shrink-0 border-b border-line lg:hidden">
+              <Link href="/" className="flex h-12 items-center gap-2 px-3 text-fg">
+                <BrandMark className="size-4.5" />
+                <span className="text-sm font-semibold">AgentShield</span>
+              </Link>
+            </header>
+          ) : (
+            <RunContextBar />
+          )}
 
-          {/* Below `lg` the rail becomes a horizontal strip of the same steps,
-              so the nav never eats a third of a narrow viewport. */}
+          <StepStrip className="border-b max-sm:hidden" />
+
+          <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+          {/* On a phone the steps sit at the bottom, in thumb reach. */}
+          <StepStrip className="border-t sm:hidden" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Below `lg` the rail becomes a strip of the same steps. On a phone the step
+ * names fill one row, so none of them is off-screen. */
+function StepStrip({ className }: { className?: string }) {
+  const pathname = usePathname();
+  return (
           <nav
             aria-label="Primary"
-            className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-1.5 lg:hidden"
+            className={cn(
+        "flex shrink-0 gap-1 border-line px-3 py-1.5 max-sm:gap-0 max-sm:px-1.5 max-sm:py-0 lg:hidden",
+        className,
+      )}
           >
             {WORKFLOW.map((step) => {
               const active = isActivePath(pathname, step.href);
@@ -93,11 +119,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={step.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium transition-colors",
+                    "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium transition-colors max-sm:h-11 max-sm:flex-auto max-sm:justify-center",
                     active ? "bg-overlay text-fg" : "text-fg-muted hover:bg-raised hover:text-fg",
                   )}
                 >
-                  <StepNumber step={step.step} active={active} />
+                  <span className="max-sm:hidden">
+                    <StepNumber step={step.step} active={active} />
+                  </span>
                   {step.label}
                 </Link>
               );
@@ -106,21 +134,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               href={ARCHIVE.href}
               aria-current={isActivePath(pathname, ARCHIVE.href) ? "page" : undefined}
               className={cn(
-                "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium transition-colors",
+                "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium transition-colors max-sm:h-11 max-sm:justify-center",
                 isActivePath(pathname, ARCHIVE.href)
                   ? "bg-overlay text-fg"
                   : "text-fg-muted hover:bg-raised hover:text-fg",
               )}
             >
               <IconHistory className="size-3.5 text-fg-subtle" />
-              {ARCHIVE.label}
+              <span className="max-sm:sr-only">{ARCHIVE.label}</span>
             </Link>
           </nav>
-
-          <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
-        </div>
-      </div>
-    </div>
   );
 }
 

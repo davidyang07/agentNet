@@ -415,7 +415,8 @@ function drawOverlay(renderer: Sigma, canvas: HTMLCanvasElement, live: Live): vo
       for (const dy of [0, -(LABEL_HEIGHT + 1), LABEL_HEIGHT + 1]) {
         const boxX = dx < 0 ? item.x - gap - boxWidth : item.x + gap;
         const candidate: [number, number, number, number] = [
-          boxX,
+          // Kept on the canvas: a narrow graph has no room beside its ring.
+          Math.max(2, Math.min(width - boxWidth - 2, boxX)),
           item.y - LABEL_HEIGHT / 2 + dy,
           boxWidth,
           LABEL_HEIGHT,

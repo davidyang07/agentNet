@@ -14,6 +14,7 @@ import { getExperimentDetail, type ExperimentDetail } from "@/lib/api/client";
 import { useComparison } from "@/lib/comparison/useComparison";
 import { shortId } from "@/lib/format";
 import { configLabel } from "@/lib/vocabulary";
+import { explainError } from "@/lib/errors";
 
 type DetailState =
   | { status: "loading" }
@@ -37,7 +38,7 @@ function useExperimentDetailState(id: string | null): DetailState {
       },
       (err: unknown) => {
         if (!cancelled)
-          setState({ status: "error", error: err instanceof Error ? err.message : String(err) });
+          setState({ status: "error", error: explainError(err) });
       },
     );
     return () => {

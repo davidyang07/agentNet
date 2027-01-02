@@ -14,6 +14,8 @@ import {
   PostureTiles,
   SECONDARY_METRIC_KEYS,
 } from "@/components/insights/SecurityMetrics";
+import { OutcomeBar } from "@/components/insights/OutcomeSummary";
+import { VerdictLine } from "@/components/insights/VerdictLine";
 import { PageHeader } from "@/components/shell/AppShell";
 import { NextStepButton } from "@/components/shell/NextStep";
 import { RequiresRun } from "@/components/shell/RequiresRun";
@@ -25,6 +27,7 @@ import type { ExperimentConfig } from "@/lib/api/client";
 import { useExperiment } from "@/lib/experiment/ExperimentProvider";
 import { useSecurityInsights } from "@/lib/security/useSecurityInsights";
 import { selectMetrics } from "@/lib/stream/reducer";
+import { runVerdict } from "@/lib/verdict";
 import { configLabel } from "@/lib/vocabulary";
 
 // Config fields worth restating next to the numbers they explain — the run's
@@ -58,16 +61,21 @@ export default function ResultsPage() {
 }
 
 /**
- * Step 3: the verdict. The four headline numbers; the outbreak as an
+ * Step 3: the verdict. One sentence and where every agent
+ * ended up, beside the four headline numbers; the outbreak as an
  * epidemic (R(t), and the numbers read from the infection tree); then the
  * rest of the metrics, what the attacker took, and where containing it
  * matters most. Definitions and the run's provenance open on demand.
  */
 function ResultsContent({ experimentId }: { experimentId: string }) {
-  const { control, stream } = useExperiment();
+  const { control, stream, settled } = useExperiment();
   const insights = useSecurityInsights(experimentId);
   const counters = useMemo(() => selectMetrics(stream), [stream]);
   const config = control.activeConfig;
+  const verdict =
+    insights.metrics && config && counters.total > 0
+      ? runVerdict(insights.metrics, counters, config, settled)
+      : null;
   const [showDefinitions, setShowDefinitions] = useState(false);
   const [showEpidemicDefinitions, setShowEpidemicDefinitions] = useState(false);
   const [showRunDetails, setShowRunDetails] = useState(false);
@@ -83,8 +91,14 @@ function ResultsContent({ experimentId }: { experimentId: string }) {
       <div className="flex flex-col gap-4 p-4 lg:p-5">
         {insights.error && <ErrorState title="Could not load results" detail={insights.error} />}
 
-        {insights.metrics ? (
-          <PostureTiles metrics={insights.metrics} />
+        {insights.metrics && verdict ? (
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel className="flex flex-col justify-between gap-5">
+              <VerdictLine large verdict={verdict} />
+              <OutcomeBar counts={counters} />
+            </Panel>
+            <PostureTiles metrics={insights.metrics} />
+          </div>
         ) : (
           <Panel>
             <StatListSkeleton rows={2} />

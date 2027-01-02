@@ -21,6 +21,11 @@ export type ControlState = {
   operationId: number | null;
   revision: number;
   activeConfig: ExperimentConfig | null;
+  /** The backend's own tick, from the last status poll. A run's final ticks
+   * can pass without an event, so the stream alone stops short of it. */
+  syncedTick: number | null;
+  /** The last event seq the backend had published at that poll. */
+  syncedSeq: number | null;
 };
 
 export const initialControlState: ControlState = {
@@ -32,6 +37,8 @@ export const initialControlState: ControlState = {
   operationId: null,
   revision: 0,
   activeConfig: null,
+  syncedTick: null,
+  syncedSeq: null,
 };
 
 export function canStart(s: ControlState): boolean {
@@ -83,7 +90,7 @@ export type ControlAction =
   | { type: "reset_create_succeeded"; operationId: number; experimentId: string; status: ControlStatus; config: ExperimentConfig }
   | { type: "reset_stop_succeeded_create_failed"; operationId: number; error: string }
   | { type: "reset_failed"; operationId: number; error: string }
-  | { type: "status_synced"; experimentId: string; revision: number; status: ControlStatus };
+  | { type: "status_synced"; experimentId: string; revision: number; status: ControlStatus; tick?: number; lastSeq?: number };
 
 function isCurrent(state: ControlState, pending: Exclude<PendingAction, null>, operationId: number) {
   return state.pending === pending && state.operationId === operationId;
@@ -109,6 +116,8 @@ export function controlReducer(state: ControlState, action: ControlAction): Cont
         speed: 1,
         error: null,
         activeConfig: action.config,
+        syncedTick: null,
+        syncedSeq: null,
       };
     case "start_failed":
       if (!isCurrent(state, "start", action.operationId)) return state;
@@ -158,6 +167,8 @@ export function controlReducer(state: ControlState, action: ControlAction): Cont
         speed: 1,
         error: null,
         activeConfig: action.config,
+        syncedTick: null,
+        syncedSeq: null,
       };
     case "reset_stop_succeeded_create_failed":
       if (!isCurrent(state, "reset", action.operationId)) return state;
@@ -168,7 +179,7 @@ export function controlReducer(state: ControlState, action: ControlAction): Cont
 
     case "status_synced":
       if (action.experimentId !== state.experimentId || action.revision !== state.revision) return state;
-      return { ...state, status: action.status };
+      return { ...state, status: action.status, syncedTick: action.tick ?? state.syncedTick, syncedSeq: action.lastSeq ?? state.syncedSeq };
 
     default:
       return state;

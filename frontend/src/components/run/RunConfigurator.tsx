@@ -28,8 +28,8 @@ type Field = keyof ExperimentConfig;
  * "Advanced settings", summarised in one line while closed.
  *
  * Every field is an `ExperimentConfig` key sent verbatim to
- * `POST /api/experiments` — the machine name is shown under each label so a
- * run is reproducible from the UI alone.
+ * `POST /api/experiments` — opening Advanced settings shows every field's
+ * machine name, so a run is reproducible from the UI alone.
  */
 export function RunConfigurator({
   disabled,
@@ -114,32 +114,33 @@ export function RunConfigurator({
           onStart(draft);
         }}
       >
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="eyebrow mr-1">Preset</span>
+        <h2 className="eyebrow mb-2">Preset</h2>
+        <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
-              title={preset.description}
               disabled={disabled}
+              aria-pressed={presetId === preset.id}
               onClick={() => {
                 setDraft(preset.config);
                 setPresetId(preset.id);
               }}
               className={cn(
-                "h-7 rounded-md border px-2.5 text-xs font-medium transition-colors duration-100",
+                "flex flex-col gap-1 rounded-md border p-3 text-left transition-colors duration-100",
                 "disabled:cursor-not-allowed disabled:opacity-40",
                 presetId === preset.id
-                  ? "border-accent-line bg-accent-soft text-fg"
-                  : "border-line-strong bg-surface text-fg-muted hover:border-fg-subtle/60 hover:text-fg",
+                  ? "border-accent bg-accent-soft"
+                  : "border-line-strong bg-surface hover:border-fg-subtle/60",
               )}
             >
-              {preset.label}
+              <span className="text-sm font-medium text-fg">{preset.label}</span>
+              <span className="text-xs text-fg-muted">{preset.summary}</span>
             </button>
           ))}
         </div>
         {presetId && (
-          <p className="-mt-2 mb-4 flex items-start gap-2 text-xs leading-5 text-fg-subtle">
+          <p className="mb-4 flex items-start gap-2 text-xs leading-5 text-fg-subtle">
             <IconInfo className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" />
             {PRESETS.find((p) => p.id === presetId)?.description}
           </p>
@@ -149,14 +150,14 @@ export function RunConfigurator({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <NumberField
             label="Agents"
-            hint="node_count · 25–100"
+            hint={showAdvanced ? "node_count · 25–100" : "25–100"}
             value={draft.node_count}
             disabled={disabled}
             onChange={(v) => setNumber("node_count", v)}
           />
           <NumberField
             label="Seed"
-            hint="seed · determinism key"
+            hint={showAdvanced ? "seed" : "Same seed, same result"}
             value={draft.seed}
             disabled={disabled}
             onChange={(v) => set("seed", Math.trunc(v))}
@@ -164,7 +165,7 @@ export function RunConfigurator({
           <LabeledToggle
             heading="Defense"
             label="Anomaly detection & quarantine"
-            hint="defense_enabled"
+            hint={showAdvanced ? "defense_enabled" : undefined}
             checked={draft.defense_enabled}
             disabled={disabled}
             onChange={(v) => set("defense_enabled", v)}
@@ -617,7 +618,7 @@ function LabeledToggle({
 }: {
   heading: string;
   label: string;
-  hint: string;
+  hint?: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
@@ -631,9 +632,9 @@ function LabeledToggle({
         checked={checked}
         disabled={disabled}
         onChange={onChange}
-        className="h-8"
+        className="h-8 max-sm:h-11"
       />
-      <p className="text-2xs text-fg-subtle">{hint}</p>
+      {hint && <p className="text-xs text-fg-subtle">{hint}</p>}
     </div>
   );
 }

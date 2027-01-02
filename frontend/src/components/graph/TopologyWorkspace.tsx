@@ -84,6 +84,7 @@ export function TopologyWorkspace({
   const [path, setPath] = useState<readonly string[] | null>(null);
   const [pathSource, setPathSource] = useState("");
   const [pathTarget, setPathTarget] = useState("");
+  const [showTools, setShowTools] = useState(false);
   const [focusBlastRadius, setFocusBlastRadius] = useState(false);
 
   const model = useMemo(
@@ -137,10 +138,9 @@ export function TopologyWorkspace({
   const selectedStreamNode = selectedId ? (stream.nodes.get(selectedId) ?? null) : null;
   const incidents = selectedId ? (stream.incidentsByAgent.get(selectedId) ?? []) : [];
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2">
-        <span className="flex items-center gap-1.5 text-2xs text-fg-subtle">
+  const toolbar = (
+    <>
+        <span className="flex items-center gap-1.5 text-2xs text-fg-subtle max-sm:hidden">
           <IconLayers className="size-3.5" />
           Layers
         </span>
@@ -156,14 +156,34 @@ export function TopologyWorkspace({
           <IconTarget className="size-3.5" />
           Blast radius
         </Button>
+    </>
+  );
+  // On a phone the live view floats the toggles over the graph, closed.
+  const phoneTools = (
+    <>
+      <Button size="sm" aria-expanded={showTools} onClick={() => setShowTools((v) => !v)}>
+        <IconLayers className="size-3.5" />
+        Layers
+      </Button>
+      {showTools && toolbar}
+    </>
+  );
 
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div
+        className={cn(
+          "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2 max-sm:px-3",
+          hasRail && "max-sm:hidden",
+        )}
+      >
+        {toolbar}
       </div>
-
       <div className={cn("relative flex min-h-0 flex-1", hasRail && "flex-col xl:flex-row")}>
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Stacked under a narrow screen's live rail, the graph keeps a
               usable height of its own instead of collapsing to nothing. */}
-          <div className={cn("relative flex-1", hasRail ? "min-h-80" : "min-h-0")}>
+          <div className={cn("relative flex-1", hasRail ? "min-h-80 max-sm:min-h-104" : "min-h-0")}>
           {loading && model.nodes.length === 0 ? (
             <div className="flex size-full items-center justify-center gap-2 text-xs text-fg-muted">
               <Spinner /> Building security graph…
@@ -183,6 +203,10 @@ export function TopologyWorkspace({
               highlightPath={path}
               focusIds={focusIds}
             />
+          )}
+
+          {hasRail && (
+            <div className="absolute inset-x-3 top-3 flex flex-wrap gap-2 sm:hidden">{phoneTools}</div>
           )}
 
           {path && (

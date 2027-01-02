@@ -6,14 +6,14 @@ import { RunConfigurator } from "@/components/run/RunConfigurator";
 import { PageHeader } from "@/components/shell/AppShell";
 import { Spinner } from "@/components/ui/States";
 import { useExperiment } from "@/lib/experiment/ExperimentProvider";
-import { PRESETS } from "@/lib/experiment/presets";
+import { FIRST_RUN_PRESET } from "@/lib/experiment/presets";
 
 /**
  * Step 1: describe the system under test and the attacks, then launch. This
  * screen has one job — the run itself opens in Watch.
  */
 export default function SetupPage() {
-  const { control, canStart, start, hydrating } = useExperiment();
+  const { control, canStart, start, lastAttempt, hydrating } = useExperiment();
   const router = useRouter();
 
   if (hydrating) {
@@ -34,10 +34,10 @@ export default function SetupPage() {
         description="Pick a preset or describe the system and the attacks, then launch. The run opens in Watch."
       />
 
-      <div className="p-4 lg:p-5">
+      <div className="max-w-6xl p-4 lg:p-5">
         <RunConfigurator
           disabled={!canStart}
-          initialConfig={config ?? PRESETS[0].config}
+          initialConfig={lastAttempt ?? config ?? FIRST_RUN_PRESET.config}
           submitLabel={runId ? "Launch new assessment" : "Launch assessment"}
           footnote={
             runId &&

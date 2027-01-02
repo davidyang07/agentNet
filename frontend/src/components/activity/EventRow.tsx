@@ -23,10 +23,13 @@ export function EventRow({
   const metadata = formatEventMetadata(event.metadata as Record<string, unknown> | null);
   const source = event.source_agent_id ?? event.agent_id ?? null;
   const target = event.target_agent_id ?? null;
+  // Both ends of an attack have to fit a narrow row, so there an agent is just
+  // its number ("000 → 012"); every other node type keeps its full id.
+  const short = Boolean(compact && source && target);
 
   return (
-    <li className={cn("flex items-center gap-2.5", compact ? "h-7" : "h-8")}>
-      <span className="w-8 shrink-0 font-mono text-2xs tabular text-fg-subtle">t{event.sim_tick}</span>
+    <li className={cn("flex items-center", compact ? "h-8 gap-2 max-sm:h-11" : "h-8 gap-2.5")}>
+      <span className="w-8 shrink-0 font-mono text-xs tabular text-fg-subtle">t{event.sim_tick}</span>
 
       {/* The dot carries the severity; the label stays ink. */}
       <span className="flex shrink-0 items-center gap-2">
@@ -37,17 +40,15 @@ export function EventRow({
       {(source || target) && (
         <span
           className={cn(
-            "truncate font-mono text-2xs text-fg-muted",
+            "truncate font-mono text-xs text-fg-muted",
             // Compact rows live in a narrow side panel and must give way; the
             // full-width log keeps ids intact and lets metadata truncate instead.
             compact ? "min-w-0 flex-1" : "shrink-0",
           )}
         >
-          {source && (
-            <ClickableId id={source} onSelect={onSelectAgent} />
-          )}
+          {source && <ClickableId id={source} short={short} onSelect={onSelectAgent} />}
           {source && target && <span className="text-fg-subtle"> → </span>}
-          {target && <ClickableId id={target} onSelect={onSelectAgent} />}
+          {target && <ClickableId id={target} short={short} onSelect={onSelectAgent} />}
         </span>
       )}
 
@@ -60,15 +61,26 @@ export function EventRow({
   );
 }
 
-function ClickableId({ id, onSelect }: { id: string; onSelect?: (id: string) => void }) {
-  if (!onSelect) return <span>{id}</span>;
+function ClickableId({
+  id,
+  short,
+  onSelect,
+}: {
+  id: string;
+  short?: boolean;
+  onSelect?: (id: string) => void;
+}) {
+  const text = short ? id.replace(/^agent-/, "") : id;
+  if (!onSelect) return <span title={id}>{text}</span>;
   return (
     <button
       type="button"
       onClick={() => onSelect(id)}
+      title={id}
+      aria-label={id}
       className="rounded-xs transition-colors hover:text-fg hover:underline"
     >
-      {id}
+      {text}
     </button>
   );
 }

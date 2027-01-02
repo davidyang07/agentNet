@@ -106,6 +106,8 @@ export function clamp(value: number, min: number, max: number): number {
 export type Preset = {
   id: string;
   label: string;
+  /** One short line for the preset's card. */
+  summary: string;
   description: string;
   config: ExperimentConfig;
 };
@@ -118,19 +120,11 @@ export type Preset = {
  */
 export const PRESETS: readonly Preset[] = [
   {
-    id: "baseline",
-    label: "Baseline propagation",
-    description:
-      "Homogeneous agent mesh, lateral compromise spread, anomaly-detection defense enabled.",
-    // The backend's default scenarios also list prompt injection, which needs
-    // LLM-backed agents and is a no-op here; the baseline is propagation only.
-    config: { ...DEFAULT_CONFIG, active_scenarios: ["propagation"] },
-  },
-  {
     id: "undefended",
     label: "Undefended control",
+    summary: "No defense, so the attack spreads unchecked.",
     description:
-      "The same system with the defense switched off — the control arm for any defense claim.",
+      "No quarantine defense, so one compromised agent spreads unchecked. Fix & re-test then runs the same attack with the defense on.",
     config: {
       ...DEFAULT_CONFIG,
       defense_enabled: false,
@@ -142,8 +136,19 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
+    id: "baseline",
+    label: "Baseline propagation",
+    summary: "The same spread, with infected agents quarantined.",
+    description:
+      "Homogeneous agent mesh, lateral compromise spread, anomaly-detection defense enabled.",
+    // The backend's default scenarios also list prompt injection, which needs
+    // LLM-backed agents and is a no-op here; the baseline is propagation only.
+    config: { ...DEFAULT_CONFIG, active_scenarios: ["propagation"] },
+  },
+  {
     id: "security-plane",
     label: "Security-plane assault",
+    summary: "Goes after the sentinels and credentials too.",
     description:
       "Tools, credentials and sentinels in play; the attacker subverts a sentinel, replays an attestation, and colludes to exceed credential scope.",
     config: {
@@ -168,6 +173,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "adaptive",
     label: "Adaptive attacker",
+    summary: "Turns stealthy when agents start getting caught.",
     description:
       "An attacker that watches the quarantine rate each tick and switches between aggressive and stealthy targeting.",
     config: {
@@ -186,6 +192,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "immune-memory",
     label: "Immune memory",
+    summary: "Agents share the attack's signature and block it.",
     description:
       "A random graph where each infection would cause about 3 more. Shared immune memory, pre-seeded with patient zero's signature, on 90% of agents holds R below 1.",
     // The agentshield gate's canonical immunity case (backend
@@ -210,3 +217,7 @@ export const PRESETS: readonly Preset[] = [
     },
   },
 ] as const;
+
+/** What Set up opens with when there is no run yet: an attack that visibly
+ * spreads, and a finding whose re-test clearly changes the result. */
+export const FIRST_RUN_PRESET: Preset = PRESETS[0];
