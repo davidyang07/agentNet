@@ -117,6 +117,14 @@
     color-scheme: dark;
   }
 
+  /* Every size is in rem, so a full-HD window scales the whole console up
+     together rather than leaving 12px text on a large screen. */
+  @media (min-width: 1800px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
   body {
     background: var(--color-canvas);
     color: var(--color-fg);

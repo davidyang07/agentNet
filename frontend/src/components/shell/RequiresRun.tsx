@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 
-import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState, Spinner } from "@/components/ui/States";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import { useExperiment } from "@/lib/experiment/ExperimentProvider";
 
 /**
@@ -20,7 +20,7 @@ export function RequiresRun({
   description: string;
   children: (experimentId: string) => ReactNode;
 }) {
-  const { control, hydrating } = useExperiment();
+  const { control, hydrating, lastAttempt, start } = useExperiment();
 
   if (hydrating) {
     return (
@@ -35,6 +35,29 @@ export function RequiresRun({
     return (
       <div className="flex h-full items-center justify-center gap-2 text-xs text-fg-muted">
         <Spinner /> Starting run…
+      </div>
+    );
+  }
+
+  if (!control.experimentId && control.error) {
+    return (
+      <div className="mx-auto flex h-full max-w-lg flex-col justify-center p-5">
+        <ErrorState
+          title="The assessment didn't start"
+          detail={control.error}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {lastAttempt && (
+                <Button variant="primary" size="sm" onClick={() => start(lastAttempt)}>
+                  Try again
+                </Button>
+              )}
+              <ButtonLink href="/setup" size="sm">
+                Back to Set up
+              </ButtonLink>
+            </div>
+          }
+        />
       </div>
     );
   }

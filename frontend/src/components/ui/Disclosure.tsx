@@ -25,7 +25,7 @@ export function DisclosureButton({
       aria-expanded={open}
       onClick={onToggle}
       className={cn(
-        "inline-flex items-center gap-1 text-xs font-medium text-fg-subtle transition-colors duration-100 hover:text-fg-muted",
+        "inline-flex items-center gap-1 text-xs max-sm:min-h-11 font-medium text-fg-subtle transition-colors duration-100 hover:text-fg-muted",
         className,
       )}
     >

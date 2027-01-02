@@ -21,8 +21,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-7 px-2.5 text-xs",
-  md: "h-8 px-3 text-sm",
+  // Every button is a 44px target on a phone.
+  sm: "h-7 px-2.5 text-xs max-sm:h-11 max-sm:px-3",
+  md: "h-8 px-3 text-sm max-sm:h-11 max-sm:px-4",
 };
 
 export function buttonClass(
@@ -92,7 +93,7 @@ export function SegmentedControl<T extends string | number>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex h-7 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5",
+        "inline-flex h-7 max-sm:h-11 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5",
         disabled && "pointer-events-none opacity-40",
         className,
       )}
@@ -108,7 +109,7 @@ export function SegmentedControl<T extends string | number>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-full rounded-sm px-2 text-xs font-medium transition-colors duration-100",
+              "h-full rounded-sm px-2 text-xs max-sm:px-2.5 font-medium transition-colors duration-100",
               active
                 ? "bg-overlay text-fg shadow-panel"
                 : "text-fg-subtle hover:text-fg-muted",

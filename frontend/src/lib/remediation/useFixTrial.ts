@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ExperimentConfig, MetricsResponse } from "@/lib/api/client";
 import { runExperimentToCompletion } from "@/lib/comparison/runToCompletion";
+import { explainError } from "@/lib/errors";
 
 export type TrialArm =
   | { status: "idle" }
@@ -69,7 +70,7 @@ export function useFixTrial(): FixTrial {
           (err) => {
             // Cancelled, not failed: cancel() has already reset the trial.
             if (signal.aborted) return;
-            setArm({ status: "error", error: err instanceof Error ? err.message : String(err) });
+            setArm({ status: "error", error: explainError(err) });
           },
         );
 

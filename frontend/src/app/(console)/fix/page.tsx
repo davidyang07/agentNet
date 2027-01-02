@@ -3,6 +3,7 @@
 import { ArmStatusCard } from "@/components/insights/ArmStatusCard";
 import { FindingsList } from "@/components/insights/FindingsList";
 import { MetricsDeltaTable } from "@/components/insights/MetricsComparison";
+import { VerdictLine } from "@/components/insights/VerdictLine";
 import { PageHeader } from "@/components/shell/AppShell";
 import { RequiresRun } from "@/components/shell/RequiresRun";
 import { Badge } from "@/components/ui/Badge";
@@ -14,6 +15,7 @@ import { useComparison } from "@/lib/comparison/useComparison";
 import { useExperiment } from "@/lib/experiment/ExperimentProvider";
 import { formatConfigDiff } from "@/lib/format";
 import { useFixTrial } from "@/lib/remediation/useFixTrial";
+import { retestVerdict } from "@/lib/verdict";
 import { useSecurityInsights } from "@/lib/security/useSecurityInsights";
 
 export default function FixPage() {
@@ -44,7 +46,7 @@ function FixContent({ experimentId }: { experimentId: string }) {
         description="Re-test a finding from the same seed, or check what the defense itself buys."
       />
 
-      <div className="flex flex-col gap-4 p-4 lg:p-5">
+      <div className="flex max-w-6xl flex-col gap-4 p-4 lg:p-5">
         <FindingsSection experimentId={experimentId} config={config} />
         <DefenseCheckSection config={config} />
 
@@ -125,6 +127,12 @@ function FindingsSection({
             {trial.after.status === "error" && (
               <ErrorState className="m-3" title="After arm failed" detail={trial.after.error} />
             )}
+            {trial.before.status === "done" && trial.after.status === "done" && (
+              <VerdictLine
+                className="border-b border-line px-3 py-3"
+                verdict={retestVerdict(trial.before.metrics, trial.after.metrics, "the fix")}
+              />
+            )}
             <MetricsDeltaTable
               before={trial.before.status === "done" ? trial.before.metrics : null}
               after={trial.after.status === "done" ? trial.after.metrics : null}
@@ -178,6 +186,12 @@ function DefenseCheckSection({ config }: { config: ExperimentConfig | null }) {
             </div>
           )}
           <div className="overflow-hidden rounded-md border border-line bg-surface">
+            {armA.status === "done" && armA.metrics && armB.status === "done" && armB.metrics && (
+              <VerdictLine
+                className="border-b border-line px-3 py-3"
+                verdict={retestVerdict(armB.metrics, armA.metrics, "the defense")}
+              />
+            )}
             <MetricsDeltaTable
               before={armB.status === "done" ? (armB.metrics ?? null) : null}
               after={armA.status === "done" ? (armA.metrics ?? null) : null}

@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/ui/States";
 import { cn } from "@/lib/cn";
 import { getAttackPaths, getReplayAttackPaths } from "@/lib/api/client";
 import type { InsightsMode } from "@/lib/security/useSecurityInsights";
+import { explainError } from "@/lib/errors";
 
 /**
  * "Can an attacker sitting on A reach B, and how?" — the question the
@@ -56,7 +57,7 @@ export function AttackPathFinder({
       .catch((err) => {
         setPaths(null);
         onSelectPath(null);
-        setError(err instanceof Error ? err.message : String(err));
+        setError(explainError(err));
       })
       .finally(() => setLoading(false));
   };

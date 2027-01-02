@@ -424,6 +424,19 @@ describe("status_synced (polling / stale-id guard)", () => {
     expect(s.status).toBe("finished");
   });
 
+  it("records the backend's tick, which can run past the last event", () => {
+    const s = controlReducer(running(), {
+      type: "status_synced",
+      experimentId: EXP_A,
+      revision: 0,
+      status: "finished",
+      tick: 58,
+      lastSeq: 940,
+    });
+    expect(s.syncedTick).toBe(58);
+    expect(s.syncedSeq).toBe(940);
+  });
+
   it("is ignored when the experimentId no longer matches (stale poll after Reset swapped ids)", () => {
     const afterReset = running({ experimentId: EXP_B });
     const s = controlReducer(afterReset, {
@@ -479,6 +492,8 @@ describe("can* table, exhaustive over status x pending", () => {
       operationId: null,
       revision: 0,
       activeConfig: null,
+          syncedTick: null,
+          syncedSeq: null,
     };
     expect(canStart(s)).toBe(status === "idle" || status === "finished" || status === "stopped");
     expect(canPause(s)).toBe(status === "running");
@@ -497,6 +512,8 @@ describe("can* table, exhaustive over status x pending", () => {
       operationId: 1,
       revision: 0,
       activeConfig: null,
+          syncedTick: null,
+          syncedSeq: null,
     };
     expect(canStart(s)).toBe(false);
     expect(canPause(s)).toBe(false);

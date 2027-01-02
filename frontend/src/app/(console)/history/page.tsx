@@ -12,6 +12,8 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { listExperiments, type ExperimentListItem, type RunOrigin } from "@/lib/api/client";
 import { formatTimestamp, shortId } from "@/lib/format";
 import { scenarioMeta } from "@/lib/vocabulary";
+import { cn } from "@/lib/cn";
+import { explainError } from "@/lib/errors";
 
 type StatusFilter = "all" | "finished" | "stopped" | "incomplete";
 type DefenseFilter = "all" | "true" | "false";
@@ -60,12 +62,14 @@ function HistoryList({
   scope,
   selected,
   onToggleSelect,
+  onRetry,
 }: {
   status: StatusFilter;
   defenseEnabled: DefenseFilter;
   scope: ScopeFilter;
   selected: string[];
   onToggleSelect: (id: string) => void;
+  onRetry: () => void;
 }) {
   const [items, setItems] = useState<ExperimentListItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -83,7 +87,7 @@ function HistoryList({
       },
       (err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
+        setError(explainError(err));
         setLoading(false);
       },
     );
@@ -106,14 +110,30 @@ function HistoryList({
       setItems((prev) => [...prev, ...resp.items]);
       setNextCursor(resp.next_cursor);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(explainError(err));
     } finally {
       setLoading(false);
     }
   }
 
   if (error) {
-    return <ErrorState className="m-4" title="Could not load run history" detail={error} />;
+    return (
+      <ErrorState
+        className="m-4"
+        title="Run history isn't available"
+        detail={error}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onRetry}>
+              Try again
+            </Button>
+            <ButtonLink size="sm" href="/setup">
+              Launch an assessment
+            </ButtonLink>
+          </div>
+        }
+      />
+    );
   }
 
   if (loading && items.length === 0) {
@@ -142,10 +162,55 @@ function HistoryList({
 
   return (
     <>
-      <TableWrap>
+      {/* A phone gets one block per run: the table's outcome and Replay columns
+          would be off-screen there. */}
+      <ul className="divide-y divide-line sm:hidden">
+        {items.map((item) => {
+          const isSelected = selected.includes(item.experiment_id);
+          const scenarios = item.config.active_scenarios ?? [];
+          return (
+            <li
+              key={item.experiment_id}
+              className={cn("flex items-center gap-1 py-2 pr-3", isSelected && "bg-accent-soft")}
+            >
+              <label className="flex size-11 shrink-0 items-center justify-center">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-accent"
+                  checked={isSelected}
+                  onChange={() => onToggleSelect(item.experiment_id)}
+                  aria-label={`Select ${item.experiment_id} for comparison`}
+                />
+              </label>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-fg">
+                  {scenarios.length > 0 ? scenarioMeta(scenarios[0]).label : "No attack"}
+                  {scenarios.length > 1 && ` +${scenarios.length - 1}`}
+                </p>
+                <p className="text-xs text-fg-muted">
+                  {outcomeLabel(item)} · defense {item.config.defense_enabled ? "on" : "off"}
+                  {item.is_complete !== true && " · incomplete log"}
+                </p>
+                <p className="truncate text-xs text-fg-subtle">
+                  <span className="font-mono">{shortId(item.experiment_id)}</span> ·{" "}
+                  {formatTimestamp(item.created_at)}
+                  {item.origin !== "assessment" && ` · ${ORIGIN_LABEL[item.origin]}`}
+                </p>
+              </div>
+              <ButtonLink size="sm" href={`/history/${item.experiment_id}`}>
+                Replay
+              </ButtonLink>
+            </li>
+          );
+        })}
+      </ul>
+
+      <TableWrap className="hidden sm:block">
         <thead>
           <tr>
-            <Th className="w-9" aria-label="Select for comparison" />
+            <Th className="w-9">
+              <span className="sr-only">Select for comparison</span>
+            </Th>
             <Th>Run</Th>
             <Th>Started</Th>
             <Th className="text-right">Seed</Th>
@@ -153,7 +218,9 @@ function HistoryList({
             <Th>Attack</Th>
             <Th>Defense</Th>
             <Th>Outcome</Th>
-            <Th className="w-20" />
+            <Th className="w-20">
+              <span className="sr-only">Replay</span>
+            </Th>
           </tr>
         </thead>
         <tbody>
@@ -209,12 +276,7 @@ function HistoryList({
                   )}
                 </Td>
                 <Td className="whitespace-nowrap">
-                  {item.final_status ?? <span className="text-fg-subtle">in flight</span>}
-                  {item.final_sim_tick !== null && (
-                    <span className="ml-1.5 font-mono text-2xs text-fg-subtle">
-                      t{item.final_sim_tick}
-                    </span>
-                  )}
+                  {outcomeLabel(item)}
                   {/* Log integrity is only worth a mark when it fails. */}
                   {item.is_complete !== true && (
                     <Badge
@@ -251,7 +313,20 @@ function HistoryList({
   );
 }
 
+/** "Completed at t57" — the same words as the outcome filter above the list. */
+function outcomeLabel(item: ExperimentListItem): string {
+  const status =
+    item.final_status === "finished"
+      ? "Completed"
+      : item.final_status === "stopped"
+        ? "Stopped"
+        : "In progress";
+  return item.final_sim_tick === null ? status : `${status} at t${item.final_sim_tick}`;
+}
+
 export default function HistoryPage() {
+  // Bumped by "Try again", which remounts the list and so refetches it.
+  const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [defenseEnabled, setDefenseEnabled] = useState<DefenseFilter>("all");
   const [scope, setScope] = useState<ScopeFilter>("assessments");
@@ -322,12 +397,13 @@ export default function HistoryPage() {
           </div>
 
           <HistoryList
-            key={`${status}-${defenseEnabled}-${scope}`}
+            key={`${status}-${defenseEnabled}-${scope}-${attempt}`}
             status={status}
             defenseEnabled={defenseEnabled}
             scope={scope}
             selected={selected}
             onToggleSelect={toggleSelect}
+            onRetry={() => setAttempt((n) => n + 1)}
           />
         </Panel>
       </div>

@@ -210,7 +210,7 @@ export function PostureTiles({ metrics }: { metrics: MetricsResponse }) {
   );
 
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3">
       {tiles.map((descriptor) => {
         const raw = metrics[descriptor.key];
         const value = typeof raw === "number" ? raw : null;

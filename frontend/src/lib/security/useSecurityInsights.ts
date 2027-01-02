@@ -22,6 +22,7 @@ import {
   type RemediationResponse,
   type SecurityGraphView,
 } from "@/lib/api/client";
+import { explainError } from "@/lib/errors";
 
 // The security graph, metrics, analysis and remediation endpoints are
 // computed-on-demand REST resources with no push channel, so they are polled
@@ -116,7 +117,7 @@ export function useSecurityInsights(
           setInsights((prev) => ({
             ...prev,
             loading: false,
-            error: err instanceof Error ? err.message : String(err),
+            error: explainError(err),
           }));
         })
         .finally(() => {

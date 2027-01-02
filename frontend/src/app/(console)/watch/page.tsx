@@ -48,8 +48,10 @@ function WatchContent({ experimentId }: { experimentId: string }) {
         title="Watch the attack"
         description="Colour is security state, shape is node type. Select a node to trace how it was compromised."
         actions={<NextStepButton from="/watch" />}
-        className="py-3"
+        className="py-3 max-sm:hidden"
       />
+
+      <h1 className="sr-only sm:hidden">Watch the attack</h1>
 
       <TopologyWorkspace
         experimentId={experimentId}

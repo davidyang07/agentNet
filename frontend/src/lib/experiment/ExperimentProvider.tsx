@@ -34,6 +34,7 @@ import {
 } from "@/lib/controls/reducer";
 import { initialGraphState, type GraphState } from "@/lib/stream/reducer";
 import { useExperimentStream } from "@/lib/stream/useExperimentStream";
+import { explainError } from "@/lib/errors";
 
 // While a run is "running", the WS stream never surfaces a status change on
 // its own (SnapshotFrame.status is sent only once, on connect/reconnect;
@@ -57,6 +58,8 @@ type ControlApi = {
   canReset: boolean;
   canSetSpeed: boolean;
   start: (config: ExperimentConfig) => void;
+  /** The configuration last launched, kept so a failed launch can be retried. */
+  lastAttempt: ExperimentConfig | null;
   pause: () => void;
   resume: () => void;
   reset: () => void;
@@ -66,6 +69,8 @@ type ControlApi = {
 export type ExperimentContextValue = ControlApi & {
   /** GraphState folded from the live WS stream for the active run. */
   stream: GraphState;
+  /** The run is over and every event has arrived, so its counts are final. */
+  settled: boolean;
   schemaError: string | null;
 };
 
@@ -94,6 +99,22 @@ function StreamHost({
   return <StreamContext.Provider value={value}>{children}</StreamContext.Provider>;
 }
 
+/** True once a run is over *and* its last event has reached this tab. The
+ * status poll can beat the stream to the end of a fast run, and the counts
+ * are not final until the stream catches up. */
+function hasSettled(stream: GraphState, control: ControlState): boolean {
+  const ended = control.status === "finished" || control.status === "stopped";
+  return ended && (control.syncedSeq === null || stream.lastSeq >= control.syncedSeq);
+}
+
+/** A settled run's clock is the backend's: its last ticks may have had no
+ * events, and the stream's tick only moves with one. */
+function withFinalTick(stream: GraphState, control: ControlState): GraphState {
+  if (!hasSettled(stream, control)) return stream;
+  if (control.syncedTick === null || control.syncedTick <= stream.tick) return stream;
+  return { ...stream, tick: control.syncedTick };
+}
+
 /** Joins the two halves so consumers see one flat context object. Separate
  * providers underneath keep a stream frame from re-running every control
  * memo, and vice versa. */
@@ -102,7 +123,12 @@ function ExperimentBridge({ children }: { children: ReactNode }) {
   const stream = useContext(StreamContext);
   if (!control) throw new Error("ExperimentBridge used outside ExperimentProvider");
   const value = useMemo<ExperimentContextValue>(
-    () => ({ ...control, stream: stream.stream, schemaError: stream.schemaError }),
+    () => ({
+      ...control,
+      stream: withFinalTick(stream.stream, control.control),
+      settled: hasSettled(stream.stream, control.control),
+      schemaError: stream.schemaError,
+    }),
     [control, stream],
   );
   return <ExperimentContext.Provider value={value}>{children}</ExperimentContext.Provider>;
@@ -111,6 +137,7 @@ function ExperimentBridge({ children }: { children: ReactNode }) {
 export function ExperimentProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(controlReducer, initialControlState);
   const [hydrating, setHydrating] = useState(true);
+  const [lastAttempt, setLastAttempt] = useState<ExperimentConfig | null>(null);
   const stateRef = useRef(state);
   const nextOperationId = useRef(1);
 
@@ -173,6 +200,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
       if (!canStart(stateRef.current)) return;
       const operationId = nextOperationId.current++;
       if (!apply({ type: "start_requested", operationId })) return;
+      setLastAttempt(config);
       createExperiment(config)
         .then((summary) => {
           apply({
@@ -187,7 +215,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
           apply({
             type: "start_failed",
             operationId,
-            error: err instanceof Error ? err.message : String(err),
+            error: explainError(err),
           });
         });
     },
@@ -205,7 +233,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
         apply({
           type: "pause_failed",
           operationId,
-          error: err instanceof Error ? err.message : String(err),
+          error: explainError(err),
         });
       });
   }, [apply]);
@@ -221,7 +249,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
         apply({
           type: "resume_failed",
           operationId,
-          error: err instanceof Error ? err.message : String(err),
+          error: explainError(err),
         });
       });
   }, [apply]);
@@ -238,7 +266,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
           apply({
             type: "speed_failed",
             operationId,
-            error: err instanceof Error ? err.message : String(err),
+            error: explainError(err),
           });
         });
     },
@@ -270,7 +298,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
         apply({
           type: "reset_failed",
           operationId,
-          error: err instanceof Error ? err.message : String(err),
+          error: explainError(err),
         });
         return;
       }
@@ -291,7 +319,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
       apply({
         type: "reset_stop_succeeded_create_failed",
         operationId,
-        error: err instanceof Error ? err.message : String(err),
+        error: explainError(err),
       });
     }
   }, [apply]);
@@ -307,7 +335,7 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
     const poll = () => {
       getExperiment(id, controller.signal)
         .then((summary) =>
-          apply({ type: "status_synced", experimentId: id, revision, status: summary.status }),
+          apply({ type: "status_synced", experimentId: id, revision, status: summary.status, tick: summary.sim_tick, lastSeq: summary.last_seq }),
         )
         .catch(() => {
           // Transient network hiccup — next tick retries. A genuine 404
@@ -340,12 +368,13 @@ export function ExperimentProvider({ children }: { children: ReactNode }) {
       canReset: canReset(state),
       canSetSpeed: canSetSpeed(state),
       start,
+      lastAttempt,
       pause,
       resume,
       reset: runReset,
       changeSpeed,
     }),
-    [state, hydrating, start, pause, resume, runReset, changeSpeed],
+    [state, hydrating, start, lastAttempt, pause, resume, runReset, changeSpeed],
   );
 
   return (

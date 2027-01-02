@@ -62,7 +62,7 @@ export function ErrorState({
       <IconAlert className="mt-px size-3.5 shrink-0 text-critical" />
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="text-xs font-medium text-fg">{title}</p>
-        {detail && <p className="break-words font-mono text-2xs text-fg-muted">{detail}</p>}
+        {detail && <p className="break-words text-xs text-fg-muted">{detail}</p>}
         {action && <div className="mt-1">{action}</div>}
       </div>
     </div>

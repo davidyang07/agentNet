@@ -310,7 +310,8 @@ Only two edge treatments have colour:
   - **Inter**, via `next/font/google`, for everything. It is the substitute the Linear analysis
     recommends.
   - **Geist Mono** for identifiers, seeds, ticks, config keys and numbers in logs.
-- **Scale:** Tailwind classes map onto the tokens.
+- **Scale:** Tailwind classes map onto the tokens. Every size is in rem: from 1800px wide the root
+  font is 112.5%, so the whole console grows together on a full-HD screen.
 
 | Token | Class | Size / line | Weight | Use |
 |---|---|---|---|---|
@@ -340,8 +341,12 @@ Only two edge treatments have colour:
   - **Wide screens** (`lg` and up): a 224px sidebar on `canvas`, and the content in an inset
     `surface` panel (8px from the frame, `rounded.lg`, hairline border) that scrolls on its own.
     The run-context bar is the first row of the inset: status, run id, progress, and the
-    transport (Pause, Re-run, a speed select). Config lives on Results, not in the bar.
-  - **Narrow screens:** the sidebar becomes a horizontal strip.
+    transport (Pause, Re-run, a speed select). Once the run is over, its outcome in words
+    ("Spread stopped at tick 63") replaces the progress meter: a part-filled bar reads as stuck.
+    Config lives on Results, not in the bar.
+  - **Narrow screens:** the sidebar becomes a horizontal strip; on a phone it is a tab bar at the
+    bottom.
+  - **Forms and re-tests** (Set up, Fix) cap their content at 1152px (`max-w-6xl`).
 - **Navigation is the workflow.** The sidebar lists the four steps (Set up, Watch, Results, Fix &
   re-test) as numbered markers joined by a hairline, the current step's marker in `accent`; Runs
   sits apart under Archive. Every step screen opens with a title, one line of description, and a
@@ -353,7 +358,12 @@ Only two edge treatments have colour:
   metrics that did not change — sits behind a `DisclosureButton` (chevron + quiet text), with a
   one-line mono summary beside it while closed so nothing that changes a run is hidden silently.
   On Set up, the preset, agents, seed, scenarios and defense are visible; the rest is under
-  Advanced settings. Before/after tables list only the metrics that moved.
+  Advanced settings, and so are the fields' machine names. Each preset is a card with one line
+  saying what it does. Before/after tables list only the metrics that moved.
+- **Verdict before numbers.** Results and every re-test open with one plain sentence built from
+  the run's own numbers (`lib/verdict.ts`, `VerdictLine`). It says what got worse as plainly as
+  what got better. On Results it sits above a bar of every agent: compromised, quarantined, still
+  working.
 - **Density.** Match the references in `design-refs/`: list rows about 36px, single-line event
   rows, and labels left with values right.
 - **Landing (`/`)** sits outside the shell and fits one desktop screen: full width on `canvas`,
@@ -418,6 +428,8 @@ Graph node **type** is carried by shape and size, never colour:
   - layout: tick in mono `fg-subtle`, a state dot, the event label in `fg`, the actors in mono,
     the details right-aligned in `fg-subtle`
   - one line, truncated, never wrapped
+  - in the narrow live rail, an event between two agents shows their numbers only (`057 → 002`), so
+    both ends fit; the full id is in the tooltip
 - **Inputs:** `surface` (one step down from the panel they sit on), a `line-strong` hairline,
   `rounded.md`, 32px tall. Focus turns the border `accent`. A selected chip or preset uses
   `accent-soft` / `accent-line` with an ink label.
@@ -430,6 +442,8 @@ Graph node **type** is carried by shape and size, never colour:
   - `danger`: critical tint with ink text
   - all are 32px tall (28px for `sm`), `rounded.md`
 - **Banners:**
+  - an error says what happened and what to do next, with a retry where one can help; never a raw
+    status code (`lib/errors.ts`)
   - critical (error) and warn banners use their `-soft` background and `-line` border, with `fg`
     text and a state icon
   - the disclaimer is plain `fg-subtle` micro text
@@ -486,10 +500,12 @@ Graph node **type** is carried by shape and size, never colour:
 | Width | Changes |
 |---|---|
 | ≥1024px (`lg`) | Sidebar plus content inset. Two- and three-column panel grids. |
-| <1024px | The sidebar becomes a horizontal scroll strip under the run bar. The content is full-bleed. Panels stack. |
-| 390px | Tables keep their columns and scroll horizontally inside their panel, and cells don't wrap. The graph keeps its full panel width. |
+| ≥1800px | The root font grows to 112.5%. |
+| <1024px | The sidebar becomes a horizontal strip under the run bar. The content is full-bleed. Panels stack. |
+| <640px | The steps become a bottom tab bar and the run bar stays one row with icon-only controls. Watch drops its title and floats the layer toggles over the graph, closed. Runs becomes a list, one block per run. Other tables scroll horizontally inside their panel. |
 
-Touch targets are at least 32px tall.
+Controls are 28–32px tall on desktop. Below 640px, buttons, inputs, chips and tabs are 44px, and
+inputs use 16px text so iOS does not zoom on focus.
 
 ## Provenance
 
